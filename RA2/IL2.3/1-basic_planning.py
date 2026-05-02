@@ -4,33 +4,41 @@ IL2.3: Planificación Básica con LangChain
 Ejemplo de cómo un agente LangChain puede planificar y ejecutar pasos simples usando una herramienta.
 """
 
-# Requiere: pip install langchain openai
-from langchain.llms import OpenAI
-from langchain.agents import initialize_agent, Tool, AgentType
+# Requiere: pip install langchain langchain-openai
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langchain.agents import create_agent
+from langchain_core.tools import tool
 import os
 
-# Configura tu API key de OpenAI
-os.environ["OPENAI_API_KEY"] = "sk-..."
+load_dotenv()
 
 # Herramienta personalizada: pasos para preparar café
-def pasos_cafe(_):
+@tool
+def pasos_cafe(consulta: str) -> str:
+    """Devuelve los pasos para preparar café."""
     return "1. Calentar agua\n2. Añadir café al filtro\n3. Verter agua caliente\n4. Servir en una taza"
 
-herramienta_cafe = Tool(
-    name="PasosCafé",
-    func=pasos_cafe,
-    description="Devuelve los pasos para preparar café."
+tools = [pasos_cafe]
+
+# Inicializa el LLM
+llm = ChatOpenAI(
+    base_url=os.getenv("OPENAI_BASE_URL"),
+    api_key=os.getenv("GITHUB_TOKEN"),
+    model="gpt-4o",
+    temperature=0
 )
 
-# Inicializa el LLM y el agente
-llm = OpenAI(temperature=0)
-agente = initialize_agent(
-    tools=[herramienta_cafe],
-    llm=llm,
-    agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-    verbose=True
+agent = create_agent(
+    llm,
+    tools,
+    system_prompt="Eres un asistente útil."
 )
 
 if __name__ == "__main__":
+    import sys
+    if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print("Planificación con LangChain:")
-    print(agente.run("¿Cuáles son los pasos para preparar café?")) 
+    result = agent.invoke({"messages": [{"role": "user", "content": "¿Cuáles son los pasos para preparar café?"}]})
+    print(result["messages"][-1].content)

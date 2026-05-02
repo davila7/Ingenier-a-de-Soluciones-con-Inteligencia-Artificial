@@ -1,0 +1,37 @@
+# LangChain ecosystem
+langchain==1.2.15
+langchain-classic==1.0.4
+langchain-community==0.4.1
+langchain-core==1.3.0
+langchain-openai==1.1.16
+langchain-text-splitters==1.1.2
+langsmith==0.7.33
+
+# OpenAI API
+openai==2.32.0
+
+# Vector store
+faiss-cpu==1.13.2
+
+# Multi-agent (RA2/IL2.1 and RA2/IL2.3)
+crewai
+crewai-tools
+
+# Utilities
+wikipedia==1.4.0
+tiktoken==0.12.0
+numpy==2.4.4
+pandas==3.0.2
+requests==2.33.1
+pydantic==2.13.3
+httpx==0.28.1
+
+# Jupyter
+ipykernel==7.2.0
+ipython==9.13.0
+
+# Streamlit evaluation app (RA1/IL1.4/1-evaluation-rag.py)
+# Run with: streamlit run RA1/IL1.4/1-evaluation-rag.py
+streamlit
+scikit-learn
+plotly
