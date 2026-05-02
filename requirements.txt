@@ -29,3 +29,9 @@ httpx==0.28.1
 # Jupyter
 ipykernel==7.2.0
 ipython==9.13.0
+
+# Streamlit evaluation app (RA1/IL1.4/1-evaluation-rag.py)
+# Run with: streamlit run RA1/IL1.4/1-evaluation-rag.py
+streamlit
+scikit-learn
+plotly

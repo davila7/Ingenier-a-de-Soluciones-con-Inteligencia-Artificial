@@ -7,23 +7,19 @@ Ejemplo de cómo un agente LangChain puede planificar y ejecutar pasos simples u
 # Requiere: pip install langchain langchain-openai
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
-from langchain.agents import create_tool_calling_agent, AgentExecutor, Tool
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain.agents import create_agent
+from langchain_core.tools import tool
 import os
 
 load_dotenv()
 
 # Herramienta personalizada: pasos para preparar café
-def pasos_cafe(_):
+@tool
+def pasos_cafe(consulta: str) -> str:
+    """Devuelve los pasos para preparar café."""
     return "1. Calentar agua\n2. Añadir café al filtro\n3. Verter agua caliente\n4. Servir en una taza"
 
-herramienta_cafe = Tool(
-    name="PasosCafé",
-    func=pasos_cafe,
-    description="Devuelve los pasos para preparar café."
-)
-
-tools = [herramienta_cafe]
+tools = [pasos_cafe]
 
 # Inicializa el LLM
 llm = ChatOpenAI(
@@ -33,18 +29,16 @@ llm = ChatOpenAI(
     temperature=0
 )
 
-# Prompt requerido por create_tool_calling_agent
-prompt = ChatPromptTemplate.from_messages([
-    ("system", "Eres un asistente útil."),
-    MessagesPlaceholder("chat_history", optional=True),
-    ("human", "{input}"),
-    MessagesPlaceholder("agent_scratchpad"),
-])
-
-agent = create_tool_calling_agent(llm, tools, prompt)
-agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
+agent = create_agent(
+    llm,
+    tools,
+    system_prompt="Eres un asistente útil."
+)
 
 if __name__ == "__main__":
+    import sys
+    if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print("Planificación con LangChain:")
-    result = agent_executor.invoke({"input": "¿Cuáles son los pasos para preparar café?"})
-    print(result["output"])
+    result = agent.invoke({"messages": [{"role": "user", "content": "¿Cuáles son los pasos para preparar café?"}]})
+    print(result["messages"][-1].content)
