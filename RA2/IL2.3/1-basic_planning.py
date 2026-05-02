@@ -4,13 +4,14 @@ IL2.3: Planificación Básica con LangChain
 Ejemplo de cómo un agente LangChain puede planificar y ejecutar pasos simples usando una herramienta.
 """
 
-# Requiere: pip install langchain openai
-from langchain.llms import OpenAI
-from langchain.agents import initialize_agent, Tool, AgentType
+# Requiere: pip install langchain langchain-openai
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langchain.agents import create_tool_calling_agent, AgentExecutor, Tool
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 import os
 
-# Configura tu API key de OpenAI
-os.environ["OPENAI_API_KEY"] = "sk-..."
+load_dotenv()
 
 # Herramienta personalizada: pasos para preparar café
 def pasos_cafe(_):
@@ -22,15 +23,28 @@ herramienta_cafe = Tool(
     description="Devuelve los pasos para preparar café."
 )
 
-# Inicializa el LLM y el agente
-llm = OpenAI(temperature=0)
-agente = initialize_agent(
-    tools=[herramienta_cafe],
-    llm=llm,
-    agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-    verbose=True
+tools = [herramienta_cafe]
+
+# Inicializa el LLM
+llm = ChatOpenAI(
+    base_url=os.getenv("OPENAI_BASE_URL"),
+    api_key=os.getenv("GITHUB_TOKEN"),
+    model="gpt-4o",
+    temperature=0
 )
+
+# Prompt requerido por create_tool_calling_agent
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Eres un asistente útil."),
+    MessagesPlaceholder("chat_history", optional=True),
+    ("human", "{input}"),
+    MessagesPlaceholder("agent_scratchpad"),
+])
+
+agent = create_tool_calling_agent(llm, tools, prompt)
+agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
 
 if __name__ == "__main__":
     print("Planificación con LangChain:")
-    print(agente.run("¿Cuáles son los pasos para preparar café?")) 
+    result = agent_executor.invoke({"input": "¿Cuáles son los pasos para preparar café?"})
+    print(result["output"])
